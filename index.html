@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Sahas &amp; Hiruu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Noto+Serif+Sinhala:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #140f0c;
+      --bg-vignette: #261a13;
+      --paper: #f4ead5;
+      --paper-edge: #dfd0b1;
+      --ink: #2b1e16;
+      --ink-soft: #5c4636;
+      --leather: #3d1f16;
+      --leather-dark: #24100a;
+      --gold: #d4af6a;
+      --gold-dim: rgba(212, 175, 106, 0.35);
+      --shadow: rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, var(--bg-vignette), var(--bg-dark) 78%);
+      color: var(--ink);
+      font-family: 'Noto Serif Sinhala', Georgia, serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.06;
+      background-image: radial-gradient(#fff 0.6px, transparent 0.6px);
+      background-size: 4px 4px;
+      z-index: 2;
+    }
+
+    /* Password Gate */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 35%, #2b1c14, #110c09 82%);
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .lock-screen.unlocked {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .lock-card {
+      width: min(380px, 92vw);
+      background: linear-gradient(160deg, rgba(61, 31, 22, 0.96), rgba(28, 14, 10, 0.98));
+      border: 1px solid var(--gold-dim);
+      border-radius: 18px;
+      padding: 30px 24px;
+      text-align: center;
+      color: #f6e7cb;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      font-family: 'Playfair Display', serif;
+    }
+
+    .lock-card.shake {
+      animation: shakeCard 0.32s ease;
+    }
+
+    @keyframes shakeCard {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-5px); }
+    }
+
+    .lock-kicker {
+      font-size: 11px;
+      letter-spacing: 0.25em;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .lock-title {
+      font-size: 28px;
+      color: var(--gold);
+      margin: 0 0 6px;
+    }
+
+    .lock-sub {
+      font-size: 13px;
+      color: #dec9a4;
+      margin: 0 0 20px;
+    }
+
+    .pin-input {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--gold-dim);
+      background: rgba(17, 10, 7, 0.85);
+      color: var(--gold);
+      font-family: 'Playfair Display', serif;
+      font-size: 24px;
+      letter-spacing: 0.45em;
+      text-align: center;
+      outline: none;
+      margin-bottom: 14px;
+    }
+
+    .pin-input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(212, 175, 106, 0.16);
+    }
+
+    .unlock-btn {
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--gold);
+      background: linear-gradient(180deg, #5a3122, #2e160e);
+      color: var(--gold);
+      font-family: 'Playfair Display', serif;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: transform 0.18s ease;
+    }
+
+    .unlock-btn:active {
+      transform: scale(0.97);
+    }
+
+    .lock-error {
+      min-height: 20px;
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: #f39b8a;
+    }
+
+    .app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 14px;
+      z-index: 3;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+
+    .app.ready {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: min(980px, 100%);
+      color: var(--gold);
+      font-family: 'Playfair Display', serif;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      opacity: 0.92;
+    }
+
+    .topbar .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .topbar .sound-btn {
+      background: rgba(212, 175, 106, 0.12);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: 'Playfair Display', serif;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .topbar .sound-btn:active {
+      transform: scale(0.95);
+    }
+
+    .stage {
+      position: relative;
+      width: min(960px, 96vw);
+      height: min(610px, 72vh);
+      perspective: 2400px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .book-float {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      animation: floatBook 5.5s ease-in-out infinite;
+      filter: drop-shadow(0 28px 45px var(--shadow));
+    }
+
+    @keyframes floatBook {
+      0%, 100% { transform: translateY(0px) rotateX(2deg); }
+      50% { transform: translateY(-10px) rotateX(3.5deg); }
+    }
+
+    .book {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      border-radius: 14px;
+      background: linear-gradient(90deg, var(--leather-dark), var(--leather) 48%, var(--leather-dark));
+      padding: 12px;
+      box-shadow:
+        inset 0 0 0 1px var(--gold-dim),
+        0 20px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .book::after {
+      content: "";
+      position: absolute;
+      top: 12px;
+      bottom: 12px;
+      left: 50%;
+      width: 26px;
+      transform: translateX(-50%);
+      background: linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.02),
+        rgba(0, 0, 0, 0.32) 48%,
+        rgba(255, 245, 220, 0.14) 52%,
+        rgba(0, 0, 0, 0.02)
+      );
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .page-slot {
+      position: relative;
+      width: 50%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--paper);
+    }
+
+    .page-slot.left {
+      border-radius: 8px 2px 2px 8px;
+      box-shadow: inset -14px 0 24px -16px rgba(0, 0, 0, 0.35);
+    }
+
+    .page-slot.right {
+      border-radius: 2px 8px 8px 2px;
+      box-shadow: inset 14px 0 24px -16px rgba(0, 0, 0, 0.35);
+    }
+
+    .page {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 28px 30px 36px;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(255, 250, 238, 0.7), transparent 45%),
+        radial-gradient(circle at 85% 90%, rgba(168, 132, 86, 0.18), transparent 55%),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 31px,
+          rgba(120, 88, 56, 0.07) 32px
+        ),
+        var(--paper);
+      border: 1px solid var(--paper-edge);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(92, 70, 54, 0.35) transparent;
+    }
+
+    .page::-webkit-scrollbar { width: 5px; }
+    .page::-webkit-scrollbar-thumb { background: rgba(92, 70, 54, 0.3); border-radius: 99px; }
+
+    .page-border {
+      position: relative;
+      min-height: 100%;
+      border: 1px solid rgba(138, 102, 58, 0.25);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .page-header {
+      text-align: center;
+      font-family: 'Playfair Display', serif;
+      font-size: 11.5px;
+      letter-spacing: 0.22em;
+      color: var(--ink-soft);
+      margin-bottom: 12px;
+    }
+
+    .page-text {
+      font-size: clamp(14.5px, 1.55vw, 17.5px);
+      line-height: 2.02;
+      color: var(--ink);
+      text-align: left;
+      white-space: pre-line;
+      margin: 0;
+    }
+
+    .page-footer-title {
+      margin-top: 18px;
+      text-align: center;
+      font-family: 'Playfair Display', serif;
+      color: var(--ink-soft);
+    }
+
+    .page-footer-title .title-main {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--leather);
+    }
+
+    .page-footer-title .title-sub {
+      font-family: 'Caveat', cursive;
+      font-size: 18px;
+      color: var(--ink-soft);
+    }
+
+    .page-num {
+      margin-top: 16px;
+      text-align: center;
+      font-family: 'Playfair Display', serif;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: var(--ink-soft);
+    }
+
+    .flip-leaf {
+      position: absolute;
+      top: 12px;
+      bottom: 12px;
+      width: calc(50% - 12px);
+      transform-style: preserve-3d;
+      pointer-events: none;
+      z-index: 30;
+      display: none;
+    }
+
+    .flip-leaf.forward {
+      right: 12px;
+      transform-origin: left center;
+      animation: flipForward 0.68s cubic-bezier(0.35, 0.05, 0.2, 1) forwards;
+    }
+
+    .flip-leaf.backward {
+      left: 12px;
+      transform-origin: right center;
+      animation: flipBackward 0.68s cubic-bezier(0.35, 0.05, 0.2, 1) forwards;
+    }
+
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      background: var(--paper);
+      border: 1px solid var(--paper-edge);
+      padding: 28px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .flip-face.back { transform: rotateY(180deg); }
+
+    @keyframes flipForward {
+      0% { transform: rotateY(0deg); }
+      100% { transform: rotateY(-180deg); }
+    }
+
+    @keyframes flipBackward {
+      0% { transform: rotateY(0deg); }
+      100% { transform: rotateY(180deg); }
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      z-index: 10;
+      font-family: 'Playfair Display', serif;
+    }
+
+    .nav-btn {
+      background: linear-gradient(180deg, #4b281c, #2b150e);
+      color: var(--gold);
+      border: 1px solid var(--gold-dim);
+      border-radius: 999px;
+      padding: 10px 22px;
+      font-family: 'Playfair Display', serif;
+      font-size: 13.5px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      transition: transform 0.18s ease, opacity 0.2s ease;
+    }
+
+    .nav-btn:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--gold); }
+    .nav-btn:active:not(:disabled) { transform: scale(0.95); }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .indicator {
+      color: #e9d5b0;
+      font-size: 13px;
+      min-width: 112px;
+      text-align: center;
+    }
+
+    @media (max-width: 720px) {
+      .stage { height: min(560px, 74vh); width: 100vw; }
+      .book { padding: 7px; border-radius: 10px; }
+      .book::after { width: 14px; top: 7px; bottom: 7px; }
+      .page { padding: 14px 12px 18px; }
+      .page-border { padding: 10px; }
+      .page-text { font-size: 11.8px; line-height: 1.85; text-align: left; }
+      .nav-btn { padding: 9px 14px; font-size: 12.5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="lock-screen" id="lockScreen">
+    <div class="lock-card" id="lockCard">
+      <div class="lock-kicker">PRIVATE ACCESS</div>
+      <h2 class="lock-title">Sahas &amp; Hiruu</h2>
+      <p class="lock-sub">Use password to unlock</p>
+      <input
+        class="pin-input"
+        id="pinInput"
+        type="password"
+        inputmode="numeric"
+        maxlength="8"
+        autocomplete="off"
+        placeholder="••••"
+      />
+      <button class="unlock-btn" id="unlockBtn" type="button">Unlock</button>
+      <div class="lock-error" id="lockError"></div>
+    </div>
+  </div>
+
+  <div class="app" id="app">
+    <div class="topbar">
+      <div class="brand">✦ Sahas &amp; Hiruu</div>
+      <div class="topbar-actions">
+        <button class="sound-btn" id="hapticToggle" type="button">Haptic &amp; Sound: ON</button>
+        <button class="sound-btn" id="lockBtn" type="button">Lock</button>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="book-float">
+        <div class="book" id="book">
+          <div class="page-slot left" id="leftSlot"></div>
+          <div class="page-slot right" id="rightSlot"></div>
+
+          <div class="flip-leaf" id="flipLeaf">
+            <div class="flip-face front" id="flipFront"></div>
+            <div class="flip-face back" id="flipBack"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="nav-btn" id="prevBtn" type="button">← Previous Page</button>
+      <div class="indicator" id="indicator">First Page</div>
+      <button class="nav-btn" id="nextBtn" type="button">Next Page →</button>
+    </div>
+  </div>
+
+  <script>
+    const PASSCODE = "0807";
+
+    let hapticEnabled = true;
+    let audioCtx = null;
+
+    function triggerHaptic(type = "flip") {
+      if (!hapticEnabled) return;
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate(type === "flip" ? [14, 18, 10] : 10);
+        }
+      } catch (_) {}
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        if (!audioCtx) audioCtx = new AudioContext();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const bufferSize = Math.floor(audioCtx.sampleRate * 0.08);
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = 1200;
+
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.08;
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start();
+      } catch (_) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    const lockScreen = document.getElementById("lockScreen");
+    const lockCard = document.getElementById("lockCard");
+    const unlockBtn = document.getElementById("unlockBtn");
+    const pinInput = document.getElementById("pinInput");
+    const lockError = document.getElementById("lockError");
+    const lockBtn = document.getElementById("lockBtn");
+    const appEl = document.getElementById("app");
+    const leftSlot = document.getElementById("leftSlot");
+    const rightSlot = document.getElementById("rightSlot");
+    const flipLeaf = document.getElementById("flipLeaf");
+    const flipFront = document.getElementById("flipFront");
+    const flipBack = document.getElementById("flipBack");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const indicator = document.getElementById("indicator");
+    const hapticToggle = document.getElementById("hapticToggle");
+
+    let flipTimer = null;
+    let spreadIndex = 0;
+    let isFlipping = false;
+
+    const FIRST_PAGE_NOTE = `මං මෙහම ලියන්නෙ ඇයි කියල නම් මට හිතා ගන්නත් අමාරුයි.කවදාවත් කරල නැහැ මෙහෙම දේවල්.ඒත් මට මේ කතාව ලියන්න හිතුන.මෙව කොල්ලො කරන වැඩ නම් නෙවෙයි.ඔයාට මේව කියවල සමහරවිට හිතෙයි මං පිස්සෙක් කියල.ඒත් පිස්සෙක්ගෙ ආදරෙ හරි ලස්සනයි කියල ඔයාට අනිවාරෙන්ම හිතෙයි.ඔයාව දැකපු දවසෙ ඉදල හැම තත්පරයක්ම මට මතකයි.ඒත් හැමදේම නම් මේකෙ ලියල නැතුව ඇති.මගෙ එකම ප්‍රාර්තනාව කවදාවත් මට මේ කතාව ලියල ඉවර කරන්න හම්බෙන්න එපා කියල.`;
+
+    const RAW_STORY = `දවස 27/09/2026 .එදා ඉරිද දවසක්.මට maths class තිබුන එදා.ඒ class එකේ sir ගෑණු ළමයි පිරිමි ළමයි මාරු කරල දාන්නෙ.මං පරක්කු වෙලා ගිය නිසා හදිස්සියට පිටිපස්සෙම පේලි වලින් එකක ඉද ගත්ත.පිටිම පස්සෙ ඉදල තුන් වෙනි පේලියෙ.මගෙ හොදම යාලුව ඒ වෙලාවෙ මට තව කෙල්ලෙක් පෙන්නල කිව්ව අඩෝ අරකි නම් මරු නේ මට set කර ගන්න ඕනෙ කියල.මට ඒක ගානක් උනේ නෑ මං ඒ කෙල්ල දිහා බැලුවෙවත් නෑ.කොහොම හරි මං ඉද ගත්තෙ ඒ යාලුව පෙන්නපු කෙල්ලට ඉස්සරහින්.ඒ වෙලාවෙ නම් මං පොඩ්ඩක් එයා දිහා බැලුව.එයා ඇදන් හිටියෙ රතු පාට ඇදුමක්..මටත් තෙරුනා එයා නම් ලස්සනයි තමයි කියල.හරිම හුරතල් එයා.යාලුව ඉද ගත්තෙ මටත් ඉස්සරහ පේලියෙන්.ඌත් කොහොම හරි sir අහක බලනකන් ඉදල ටග්ගාල අර මං ලගට ආව අර කෙල්ලව talk කර ගන්න කියල.මට ඒ කෙල්ල ගැන ගානක් තිබ්බෙ නැතත් යාලුව talk කරපු නිසා මටත් talk කරන්න හිතුන.මගෙ යාලුව එතනම හිටපු තව යාලුවෙක් ලවා ඒ කෙල්ලගෙන් ඇහුව කොල්ලෙක් ඉන්නවද කියල.එයා කිව්ව ඔව් ඉන්නව කියල.අපි ඇහුව සිරාවටද කියල එයා ඔව් කිව්වම අපිත් එනම් ධමනියට අපිට එන්න බැරිද ගගා පොඩ්ඩක් විහිලු කරා.හැබැයි මටත් තේරුනා එයාට අපිත් එක්ක කතා කරන්න නම් ලොකු ඌමනාවක් තියෙයි කියල.මගෙ ඉස්කෝලෙ එහෙම අහල එහෙ ඉන්න එයාගෙ යාලුවො එහෙම අදුරනවද අහ අහ කතා කරන්න හැදුව.වැඩිය ගනන් ගත්තෙ නෑ අපි හැඹැයි.එයා හරිම හුරතල් පිස්සු කෝලමක් කියල මට හිතුන එවලෙ. මට එයා දිහා නොබල ඉන්න හිතුනෙ නෑ.සැරෙන් සැරේ එයා දිහා බැලුව මං.එක සැරයක් eye contact set වෙලා තත්පර 5ක් 6ක් වගේ එක දිගට බලන් හිටිය.ඒ වෙලේ නම් මගෙ හිතටත් මොකක් හරි උනා.හරි හුරුපුරුදුයි වගේ දැනුන කලින් ඉදල අදුරන්නෙ නැති උනත්.මටත් එයත් එක්ක කතා කරන්න ලොකූ උමනාවක් තිබ්බත් මං පොඩ්ඩක් එයාව ගනන් නොගෙන හිටිය.කොහොම හරි class එක ඉවර වෙනකන් අපිත් එක එක ඒව කිය කිය හිනා වෙවී හිටිය.එයා මගෙ පිටේ එදා පෑන් වල stickers වගයකුත් අලවල තිබ්බ.පස්සෙ එයාම කියද්දි තමයි මං දැනගත්තෙ ඒක.දැක්ක පලවෙනි දවස උනත් අවුරුදු ගානක ඉදන් දන්නව වගේ දැනුන.class එක ඉවර වෙලා ලමයි ටික එලියට යද්දි මං එයාගෙන් number එක ඉල්ලුව එයා ඇහුනෙ නෑ වගේ හිටිය.මායි මගෙ යාලුවයි බැන ගත්තත් එක්ක එයාව බෙදා ගන්න .කොහොම හරි class එක ඉවර වෙලා ගෙදර යන්න එයා bushalt එක ලග ඉද්දි අපිත් ගිහිම් ටිකක් හිටිය ඈතට වෙලා බලාගෙන.එතකොට bus එකක් ඇවිල්ල එයා නැග්ග.එවලෙ එයා මට bye කියල තිබ්බ මං ඒක දැක්කෙ නෑ අහක බලපු නිසා එවලෙ.මගෙ යාලුව තමයි කිව්වෙ.එකපාරට අපිට හිතුන පොඩ්ඩක් එයාගෙ පස්සෙන් යන්න එයා යන දිහාකට bus එකේ.අපිත් bus ඒකෙ නැගල එයා ගත්ත තැනටම ticket ගත්ත.(පාදුක්කට).කොහොම හරි bus එකේ මායි සමිතුයි තව යාලුවෙකුයි ගියා.සමිත් bus එක මැද්දෙම ගිහින් ඇහුව ඒ කෙල්ලගෙන් ඌට කැමතිද කියල.එ කෙල්ල කතා කරේ නෑ වැඩිය.ඒ කෙල්ල නැහැ කියල ඔලුව වැනුව.සමිත් bus එක මැද්දෙ කිසි ලැජ්ජවක් නැතුව එතන ගිය අපි තුන් දෙනාටම කැමතිද කියල ඇහුව ඒ කෙල්ලගෙන් වෙන වෙනම්.අර උස එකාට නම් කැමති වෙන්න එපා කැමති වෙනව නම් මට කැමති වෙන්නකියල ඒ කෙල්ලට කිව්ව.උස එකා කිව්වෙ මට ඌ.කොහොම හරි අපි පාදුක්කට යනකම් ගිහිම් එයා බහින තැනින්ම බැස්ස bus එකෙන්.ඊට පස්සෙ ටික දුරක් එයාලගෙ පස්සෙ ගිහිම් ආයිත් හැරිල එන්න අවා එයාට bye කියල.එවලෙ නම් එයා හරිම cute විදිහට bye කිව්ව මට.අපි ආයිත් හැරිල එන්න ආව ටික දුරක්.එක පාරට සමිත් කිව්ව number එක දීල එමු කියල එයාට.අපි ආයිත් හැරිල එයාලගෙ පස්සෙන් ගියා.එයාල ටික දුරක් ගිහින් එතකොට.කොහොම හරි පස්සෙන්ම ගිහින් number එක දුන්න.සමිත් ට මොනව හිතුනද දන්නෙ නෑ ඌ ඒ වෙලාවෙ ඒ කෙල්ලට දුන්නෙ මගෙ number එක.ඊට පස්සෙ ඒ කෙල්ල ඇහුව කාගෙද ඒ number එක කියල.මං මගෙ කිව්වට පස්සෙ එයා ඒක ගත්ත.එවලෙ එයාගෙ තත්තාද කොහෙද ආව කියල මගෙ යාලුව එක පාරට කිව්ව.අපි බය වෙලා ටග්ගාල දුවල bus එකකට නැග්ග ගෙදර යන්න.කොහොම හරි ගෙදර යද්දි එයා msg එකක් දාල තිබුන මට " Hy " කියල.හරියටම 5:41 ට.මං msg එක දැම්මෙ කව්ද කියල දනන්ව උනත් බොරුවට ඇහුව කවද මේ කියල.එයා මේ මං අනේ කිව්ව.මං ඇහුව කව්ද ඉතිම් කියල.ඒ වෙලාවෙ එයා මගෙන් ඇහුව මේ රෝස පාට T shirt මහින්දෙ පුතා නේද කියල.රෝස පාට Tshirt මහිනන්දෙ පුතා කියන්නෙ class එකේදි sir මගෙන් ප්‍රශ්නයක් අහන්න මාව නැගිට්ටෙවන්න කතා කරපු නම.මං ඔව් කියල කිව්ව.එයාව අදුර ගත්ත කියල.එයා මගෙ නම ඇහුව මං කිව්ව නමෙන් වැඩක් නෑනෙ අනේ කියල.එයාගෙ නම ඇහුව මං.එයාගෙ නම "හිරන්‍යා" කිව්ව.ඒක හරි ලස්සන නම්.මං එහෙම නමක් ඊට කලින් අහල තිබුනෙ නෑ.ඒත් මට ඒ නම ලස්සනයි කියල හිතුන.එයාගෙ profile picture එකට තිබුන Golden retriever බල්ලෙකුයි R1 bike එකකුයි.මං එයාගෙන් ඇහුව bike වලට ආසද කියල එයා ඔව් කිව්ව.කොහොම හරි අපි දෙන්න chat කරා ගොඩක් වෙලා හරියට අවුරුදු ගානක ඉදන් අදුරන යාලුවො වගේ.එයා කිව්ව මගෙ අනිත් යාලුවොත් එක්ක friend group එකක් හදන්න ඕනෙ කියල.මට ඒකට නම් ඉරිසියා හිතුන.සමිතුත් මගෙන් ඒ කෙල්ලගෙ number එක ඉල්ල ඉල්ල හිටියෙ.මං සමිත් ගෙ numbe එක හිරන්‍යට දාල කිව්ව මෙන්න මූ ඔයාගෙ number එක ඉල්ලනව කැමති නම් msg එකක් දාන්න කියල.එහෙම කියල මං ආයිත් කිව්ව msg එකක් නොදා ඉන්නව නම් හොදයි කියල.එයා කිව්ව දාන්නෙ නෑ කියල.මට සතුටු හිතුන ඒකට.මං කිව්ව හොද ලමය කියල.මායි සමිතුයි මාරා ගත්තෙ නැති ටික විතරයි හිරන්‍ය නිසා.සමිත්ට හිරන්‍යව ඕනෙ කියල.හැබැයි පස්සෙ ඌ එක නවත්තල දැම්ම ආයිත් මගෙන් නම් හිරන්‍යව ගන්න වෙන්නෙ නෑ කියල දන්න නිසාද කොහෙද.මං එදාම රෑ එයාගෙන් askout කරා reel එකක තිබුන එකක් දාල.එයා කිව්ව දැන්ම නම් බැහැ කියල.කලින් කොල්ලො ඉදල තිබුනෙත් නෑ එයාට.මං කිව්ව එයාට මං 23න් මැරෙනව කියල bike එකක ගිහිම්.එයා කිව්ව එහෙම කතා කියන්න එපා කියල.මං ඇයි ඇහුවම එයා කිව්ව මගෙ යාලුවෙක් මැරුනම මට දුකයි කියල.මට එවලෙ නම් සතුටු හිතුන ගොඩක් අනේ දැන් මං ගැන හිතන්න කෙනෙක් හම්බුනා නෙ කියල.ඇත්තටම මට ඒ වෙද්දි එයා ගැන ලොකු ආදරය්ක් තිබුන.ඒත් මට sure එකක් තිබුනෙ නෑ ඒ chat කරෙ ඇත්තටම මං එවලෙ number එක දුන්න කෙල්ලමද කියල.මට සැකයක් තිබුන කවුරුහරි prank කරනවද කියල.මං ඒක නිසා වැඩිය ගනන් ගත්තෙත් නෑ.ආදරෙ පෙන්නනන් ගියෙත් නෑ.මට දවස් වල උණත් හැදිල හිටියෙ.ඉස්කෝලෙ drama practical test එකකුත් තිබුන නිසා වැඩිය එයා ගැන බලන්න වෙලාවක් තිබුනෙත් නෑ.හැබැයි ඒ දවස් ටිකේ ගොඩක් chat කරා අපි දෙන්න.මං කීප වතාවක්ම එයාගෙන් askout කරා.හැබැයි එයා කිව්වෙ දැන්ම බැහැ.තාම හරියට අදුරන්නෙවත් නැහැනෙ කියල.කොහොම හරි සතියක්ම ගියා තේරුනේවත් නෑ.ඔන්න ඊලගට class යන්න ඉරිදත් ආව.මං එදා class ගිහිම් බලන් හිටියෙ එයා එනක්න්.එයා එද්දි 1:10 ට විතර ඇති.එයා එනකන්මයි මං බලන් හිටියෙ .එයා එද්දි මං class එක ඇතුලට ඇවිල්ල .එයා එදා ඇදන් ආවෙ කලු පාට zipped T shirt එකක්.මං ඉදන් හිටියෙ ඉස්සරහම වගේ.එයා එහා පැත්තෙ පොලිමේ ටිකක් පිටිපස්සෙන් ඉද ගත්ත.මං සැරෙන් සැරේ එයා දිහා හැරි හැරි බැලුව.ඒක දැකල පිටිපස්සෙ හිටපු මගෙ යාලුවෙක් කාවද talk කරන්නෙ ඇහුවම මක් shape එකේ බලහන් කියල පෙන්නුව හිරන්‍යව.මං ඇහුව talk වගේ නේද කියල.ඌත් කිව්ව ඔව් ඔව් ඒකනම් talk තමයි කියල.කොහොම හරි සමිත් මගෙ watch එක බලෙන් ගලවන් අරන් ගිහිම් එයාගෙ අතට දුන්න.එයා එවලෙම message එකක් දාල මගෙන් අහල තිබුන ඇයි ඔයාගෙ යාලුව මට ඔයාගෙ watch එක දුන්නෙ කියල.මං එවලෙ confirm කර ගත්ත හරි කෙනා තමයි message කරන්නෙ කියල.එදත් මායි සමිතුයි එයාගෙ පස්සෙන් ගියා.එයා වටරැකට යනකන් පයින් ගියා.අපිත් ඒ පස්සෙන් ගියා.ගිහිම් එයා bus එකට නැග්ග තනින් අපිත් නැග්ග.ඊට පස්සෙ මං සමිත් ට කියල ඇහුව එයාගෙන් පාදුක්කට ටිකක් මෙහායින් බැහැල පයින් යමුද කියල.එයා හා කිව්ව.අපි ඉතිම් බැහැ පයින් ගියා.මං වැඩිය කතා කරේ නෑ.එක එක ඒව කිය කිය ගියා.පාදුක්කෙදි එයාටත් bye කියල අපි එන්න ආව.එවලෙ නම් හිතාගෙනම ආවෙ අද කොහොම හරි යාලුකරගන්නව කියල.එදා රෑ මං ආයිත් එයාගෙන් askout කරා.ගොඩක් වෙලා ඒක ගැන කතා කරා.මට දෙතුන් පාරක් නවත්තන්න හිතුන ඒක ගැන කතා කරන එක.එයාට මාව එපා වෙයිද කියල බය හිතුන නිසා .හැබැයි මට ලොකු බලාපොරොත්තුවක් තිබුන එයා හා කියයි කියල.එයා මුල ඉදලන මට පැටියො එහෙම කතා කරපු නිසා මට තේරිල තිබුනෙ එයත් මට කැමති කියල.ඔහොම ඔහොම කතා කර කර ඉද්දි රෑ 12ටත් කිට්ටු උනා.මං කිව්ව යාලු වෙනවනම් හරියටම 12 ට යාලු වෙමු එතකොට unique නෙ කියල.එයා ඊට පස්සෙ මාත් එක්ක යාලු වෙනවනම් ඔයාට ගොඩක් දේවල් තියේ කියල මට කිව්ව "එයාට rules දාන්න එපා,එයාව හිර කරන්න එපා,drugs use කරන්න එපා,එහෙ මෙහෙ හම්බෙන්න එන්න කිය්න්න එපා,vedio calls ගන්න කියන්න එපා "කියල.එවට කැමති නම් යාලු වෙමු කියල.මං කිව්ව expheriance තියේ වගේ නේද කියල.එයා කිව්ව නෑ එයාගෙ යාලුවගෙ affair එක නිසා එයා relationship වලට කැමති නෑ කියල.කොහොම හර ඒ වෙලාවෙ එයාගෙ phone එකේ battery තිබුනෙත් නෑ.එයා කිව්ව ඔක්කම තයෙද්දි දැන් මේකත් off වෙයිද දන්නෑ කියල.කොහොම හරි හරියටම රෑ 12:00ට මං එයාට "i love you " කිව්ව.එයත් "i love you too" කිව්ව.එතකොට දවස 05/10/26 හරියටම පාන්දර 12:00යි.අපි දෙන්නගෙ කතාව හරියටම පටන් ගත්තෙ එතනින්.එතකොට දවස 05/10/26 හරියටම පාන්දර 12:00යි.අපි දෙන්නගෙ කතාව හරියටම පටන් ගත්තෙ එතනින්.`;
+
+    function splitStoryIntoPages(text, chunkSize = 540) {
+      const sentences = text.match(/[^.]+[.!]?/g) || [text];
+      const pages = [];
+      let current = "";
+      for (const s of sentences) {
+        if ((current + s).length > chunkSize && current.trim().length > 0) {
+          pages.push(current.trim());
+          current = s;
+        } else {
+          current += s;
+        }
+      }
+      if (current.trim().length > 0) pages.push(current.trim());
+      return pages;
+    }
+
+    const storyPages = splitStoryIntoPages(RAW_STORY, 560);
+    const totalSpreads = Math.ceil((storyPages.length + 1) / 2);
+
+    function renderCover() {
+      return `
+        <div class="page">
+          <div class="page-border">
+            <div class="page-header">FIRST PAGE</div>
+            <p class="page-text">${escapeHtml(FIRST_PAGE_NOTE)}</p>
+            <div class="page-footer-title">
+              <div class="title-main">Sahas &amp; Hiruu</div>
+              <div class="title-sub">First Page</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTextPage(text, pageNumber) {
+      return `
+        <div class="page">
+          <div class="page-border">
+            <p class="page-text">${escapeHtml(text)}</p>
+            <div class="page-num">— ${pageNumber} —</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInsideCoverLeft() {
+      return `
+        <div class="page">
+          <div class="page-border" style="justify-content:center;align-items:center;text-align:center;">
+            <div style="font-family:'Playfair Display',serif;letter-spacing:0.2em;color:#7a5a3a;font-size:12px;">PRIVATE EDITION</div>
+            <div style="font-family:'Playfair Display',serif;font-size:22px;margin:14px 0 8px;color:#3d1f16;">Sahas &amp; Hiruu</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function getSpreadContent(idx) {
+      if (idx === 0) {
+        return { left: renderInsideCoverLeft(), right: renderCover(), label: "First Page" };
+      }
+      const leftStoryIdx = (idx - 1) * 2;
+      const rightStoryIdx = leftStoryIdx + 1;
+      const left = storyPages[leftStoryIdx]
+        ? renderTextPage(storyPages[leftStoryIdx], leftStoryIdx + 1)
+        : `<div class="page"><div class="page-border"></div></div>`;
+      const right = storyPages[rightStoryIdx]
+        ? renderTextPage(storyPages[rightStoryIdx], rightStoryIdx + 1)
+        : `<div class="page"><div class="page-border"><div style="margin:auto;text-align:center;color:#5c4636;font-family:'Playfair Display',serif;">Sahas &amp; Hiruu</div></div></div>`;
+      return { left, right, label: `Pages ${leftStoryIdx + 1}–${Math.min(rightStoryIdx + 1, storyPages.length)}` };
+    }
+
+    function updateUI() {
+      const current = getSpreadContent(spreadIndex);
+      leftSlot.innerHTML = current.left;
+      rightSlot.innerHTML = current.right;
+      indicator.textContent = current.label;
+      prevBtn.disabled = spreadIndex === 0;
+      nextBtn.disabled = spreadIndex >= totalSpreads - 1;
+    }
+
+    function unlockApp() {
+      lockScreen.classList.add("unlocked");
+      appEl.classList.add("ready");
+      lockError.textContent = "";
+      updateUI();
+    }
+
+    function lockApp() {
+      if (flipTimer) {
+        clearTimeout(flipTimer);
+        flipTimer = null;
+      }
+      isFlipping = false;
+      flipLeaf.style.display = "none";
+      flipLeaf.className = "flip-leaf";
+      spreadIndex = 0;
+      updateUI();
+      appEl.classList.remove("ready");
+      lockScreen.classList.remove("unlocked");
+      pinInput.value = "";
+    }
+
+    function handleUnlock() {
+      const entered = (pinInput.value || "").replace(/\s+/g, "");
+      if (entered === PASSCODE) {
+        triggerHaptic("tap");
+        unlockApp();
+      } else {
+        lockError.textContent = "Incorrect password. Try again.";
+        lockCard.classList.remove("shake");
+        void lockCard.offsetWidth;
+        lockCard.classList.add("shake");
+        pinInput.value = "";
+        pinInput.focus();
+      }
+    }
+
+    function flipTo(nextIndex, direction) {
+      if (isFlipping || nextIndex < 0 || nextIndex >= totalSpreads) return;
+      isFlipping = true;
+      triggerHaptic("flip");
+
+      const currentSpread = getSpreadContent(spreadIndex);
+      const nextSpread = getSpreadContent(nextIndex);
+
+      flipLeaf.className = `flip-leaf ${direction}`;
+      if (direction === "forward") {
+        flipFront.innerHTML = currentSpread.right;
+        flipBack.innerHTML = nextSpread.left;
+        leftSlot.innerHTML = nextSpread.left;
+      } else {
+        flipFront.innerHTML = currentSpread.left;
+        flipBack.innerHTML = nextSpread.right;
+        rightSlot.innerHTML = nextSpread.right;
+      }
+
+      flipLeaf.style.display = "block";
+
+      flipTimer = setTimeout(() => {
+        spreadIndex = nextIndex;
+        updateUI();
+        flipLeaf.style.display = "none";
+        flipLeaf.className = "flip-leaf";
+        isFlipping = false;
+        flipTimer = null;
+      }, 690);
+    }
+
+    prevBtn.addEventListener("click", () => flipTo(spreadIndex - 1, "backward"));
+    nextBtn.addEventListener("click", () => flipTo(spreadIndex + 1, "forward"));
+
+    rightSlot.addEventListener("click", (e) => {
+      if (e.target.closest("button") || window.getSelection().toString()) return;
+      flipTo(spreadIndex + 1, "forward");
+    });
+    leftSlot.addEventListener("click", (e) => {
+      if (e.target.closest("button") || window.getSelection().toString()) return;
+      flipTo(spreadIndex - 1, "backward");
+    });
+
+    let touchStartX = 0;
+    const stage = document.getElementById("stage");
+    stage.addEventListener("touchstart", (e) => {
+      touchStartX = e.changedTouches[0].clientX;
+    }, { passive: true });
+    stage.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 48) {
+        if (dx < 0) flipTo(spreadIndex + 1, "forward");
+        else flipTo(spreadIndex - 1, "backward");
+      }
+    }, { passive: true });
+
+    window.addEventListener("keydown", (e) => {
+      if (!appEl.classList.contains("ready")) return;
+      if (e.key === "ArrowRight") flipTo(spreadIndex + 1, "forward");
+      if (e.key === "ArrowLeft") flipTo(spreadIndex - 1, "backward");
+    });
+
+    hapticToggle.addEventListener("click", () => {
+      hapticEnabled = !hapticEnabled;
+      hapticToggle.textContent = `Haptic & Sound: ${hapticEnabled ? "ON" : "OFF"}`;
+      if (hapticEnabled) triggerHaptic("tap");
+    });
+
+    unlockBtn.addEventListener("click", handleUnlock);
+    pinInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleUnlock();
+      }
+    });
+    lockBtn.addEventListener("click", lockApp);
+
+    // Initial render (locked state)
+    updateUI();
+    lockScreen.classList.remove("unlocked");
+    appEl.classList.remove("ready");
+    setTimeout(() => pinInput.focus(), 80);
+  </script>
+</body>
+</html>
